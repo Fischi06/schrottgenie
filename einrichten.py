@@ -1,6 +1,6 @@
 # Richtet Firebase für Schrottgenie in deinem eigenen Google-Konto ein: Web-App, Datenbank mit Zugriffsregeln und Google-Anmeldung.
 # Dein Passwort sieht das Skript nie. Es spricht nur mit Google und lädt die Regeln aus dem GitHub-Projekt des Spiels.
-# Du kannst es beliebig oft starten. Was schon da ist, bleibt erhalten. Gestartet wird es über einrichten.ipynb in Google Colab.
+# Du kannst es beliebig oft starten. Was schon da ist, bleibt erhalten. Gestartet wird es über einrichten.ipynb in Google Colab oder in der Google Cloud Shell.
 
 import json, re, time, zlib
 from urllib.error import HTTPError
@@ -75,10 +75,17 @@ def warte(basis, vorgang, projekt=None):
 
 def melde_an():
     """Öffnet Googles eigenes Anmeldefenster. Der Zugang gilt eine Stunde und bleibt in dieser Sitzung."""
+    try:
+        from google.colab import auth
+    except ImportError:  # in der Google Cloud Shell bist du schon angemeldet
+        import subprocess
+        ausweis = subprocess.run(['gcloud', 'auth', 'print-access-token'], capture_output=True, text=True).stdout.strip()
+        if not ausweis:
+            raise Halt('Hier bist du nicht bei Google angemeldet. Öffne https://shell.cloud.google.com und starte das Skript dort.')
+        return ausweis
     import warnings
     import google.auth
     import google.auth.transport.requests
-    from google.colab import auth
     warnings.filterwarnings('ignore')
     try:
         auth.authenticate_user()
@@ -229,7 +236,8 @@ def mache(titel, was, *werte):
 
 def richte_ein():
     global zugang
-    print('Das Skript läuft. Google fragt gleich, ob es dein Konto benutzen darf.\n')
+    print('Das Skript läuft. Gleich fragt Google, ob es dein Konto benutzen darf.')
+    print('Geht nach einer Minute kein Fenster auf, öffne diese Seite direkt in Safari oder Chrome, nicht in einer anderen App.\n')
     zugang = melde_an()
     adresse = meine_adresse()
     print(f'Angemeldet als {adresse}')

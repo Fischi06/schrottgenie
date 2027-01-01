@@ -36,6 +36,12 @@ Ein Skript macht fast alles für dich. Es läuft bei Google in deinem eigenen Ko
 3. Google warnt dich, weil das Skript nicht von Google stammt. Tipp auf **Trotzdem ausführen**, dann auf **Zulassen**, wähl dein Konto und setz alle Häkchen. Google fragt dabei auch nach Zugriff auf Google Drive. Das Skript nutzt ihn nicht.
 4. Direkt unter dem Knopf stellt dir das Skript eine Frage und zeigt am Ende vier Werte an. Trag sie in `einrichtung.js` ein und lade die Datei hoch. Nach ein paar Minuten erscheint die Anmeldung im Spiel.
 
+**Passiert nach ▶ nichts?** Öffne die Seite direkt in Safari oder Chrome, nicht in einer anderen App und nicht in einem privaten Tab. Am zuverlässigsten ist ein Computer. Alternativ geht es in der [Google Cloud Shell](https://shell.cloud.google.com). Füg dort diese Zeile ein und drück Enter:
+
+```
+python3 <(curl -s https://raw.githubusercontent.com/Fischi06/schrottgenie/main/einrichten.py)
+```
+
 Das Skript legt die Web-App und die Datenbank an, veröffentlicht die Zugriffsregeln, schaltet die Google-Anmeldung ein und beschränkt den Schlüssel auf deine Webseite. Du kannst es beliebig oft starten. Den Zugriff von Colab auf dein Konto kannst du danach unter <https://myaccount.google.com/connections> wieder entfernen.
 
 ### Von Hand: Projekt anlegen
