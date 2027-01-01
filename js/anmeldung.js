@@ -46,7 +46,9 @@ const Anmeldung = window.Anmeldung = (() => {
   /* Offline spielen und neue Versionen: gewechselt wird nur im Hauptmenü, nie mitten im Spiel */
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     const hatte = !!navigator.serviceWorker.controller; let neu = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatte && !neu) { neu = true; location.reload(); } });
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const wechsel = () => { if (r.waiting && hatte && !Main.spielt && st.titel && !st.fenster.length) r.waiting.postMessage('los'); }; setInterval(wechsel, 3000); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const wechsel = () => { if (r.waiting && hatte && !Main.spielt && st.titel && !st.fenster.length && (!window.Konto || Konto.fertig)) r.waiting.postMessage('los'); }, /* nie mitten in einer Anmeldung */ suche = () => r.update().catch(() => {});
+      /* Gleich beim Öffnen nachsehen und dann ab und zu wieder. Auf den Browser allein ist dabei kein Verlass. */
+      r.addEventListener('updatefound', () => { const n = r.installing; if (n) n.addEventListener('statechange', () => setTimeout(wechsel, 50)); }); wechsel(); suche(); setInterval(wechsel, 3000); setInterval(suche, 900000); document.addEventListener('visibilitychange', () => { if (!document.hidden) suche(); }); }).catch(() => {});
   }
   return { tick, google };
 })();

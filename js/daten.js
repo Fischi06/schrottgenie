@@ -431,8 +431,11 @@ const Daten = (() => {
   ];
 
   /* ---------- Was ist neu ---------- */
-  const VERSION = '1.3.1';
+  const VERSION = '1.3.2';
   const NOTIZEN = [
+    { v: '1.3.2', d: '01.01.2027', n: ['Schnellere Updates', 'Faster updates'], p: [
+      ['Neue Versionen kommen jetzt gleich beim Öffnen an', 'New versions now arrive as soon as you open the game'],
+    ] },
     { v: '1.3.1', d: '01.01.2027', n: ['Der Hof bleibt da', 'The yard stays put'], p: [
       ['Nach dem Bau eines Roboters verschwindet der Hof nicht mehr', 'The yard no longer vanishes after you build a robot'],
       ['Verliert dein Gerät das 3D-Bild, holt das Spiel es zurück', 'If your device loses the 3D picture, the game brings it back'],
