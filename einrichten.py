@@ -79,7 +79,10 @@ def melde_an():
         from google.colab import auth
     except ImportError:  # in der Google Cloud Shell bist du schon angemeldet
         import subprocess
-        ausweis = subprocess.run(['gcloud', 'auth', 'print-access-token'], capture_output=True, text=True).stdout.strip()
+        try:
+            ausweis = subprocess.run(['gcloud', 'auth', 'print-access-token'], capture_output=True, text=True).stdout.strip()
+        except OSError:  # gcloud fehlt, das hier ist also gar nicht die Cloud Shell
+            ausweis = ''
         if not ausweis:
             raise Halt('Hier bist du nicht bei Google angemeldet. Öffne https://shell.cloud.google.com und starte das Skript dort.')
         return ausweis
