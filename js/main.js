@@ -9,7 +9,8 @@ const Main = window.Main = (() => {
     const i = Speicher.info(); let z = i && i.stufe >= 4 ? Speicher.lade() : null; if (!z) z = JSON.parse(JSON.stringify(window.DEMO)); z.ereignis = null; z.einstieg = 99; z.boerse.pos = [];
     try { S.lade(z); } catch (e) { S.lade(JSON.parse(JSON.stringify(window.DEMO))); }
   }
-  const totale = () => { const g = S.H.geraete.filter(x => x.x !== undefined).concat(S.H.buchten), m = [0, 0]; for (const x of g) { m[0] += x.x / g.length; m[1] += x.y / g.length; } Welt.fokusPunkt(Welt.wx(m[0]), Welt.wz(m[1]), innerWidth > innerHeight ? 30 : 38); };
+  const liegt = () => { const r = $('welt').getBoundingClientRect(); return r.width > r.height; };
+  const totale = () => { const g = S.H.geraete.filter(x => x.x !== undefined).concat(S.H.buchten), m = [0, 0]; for (const x of g) { m[0] += x.x / g.length; m[1] += x.y / g.length; } Welt.fokusPunkt(Welt.wx(m[0]), Welt.wz(m[1]), liegt() ? 30 : 38); };
   function frisch() { UI.leeren(); Welt.neuLaden(); Welt.bild(0); }
   function sichere(sofort) { if (!spielt || !S.Z) return; const Z = S.Z; Speicher.sichere(S.speichern(), { w: S.H.w, stufe: Z.stufe, geld: Z.geld, zeit: Math.round(Z.zeit), erstellt: Z.erstellt }, sofort); sTakt = 0; }
   function starte() {
@@ -48,9 +49,16 @@ const Main = window.Main = (() => {
     if (!gebremst && spielt && roh < .5) { mess.push(roh); if (mess.length > 240) { const m = mess.slice().sort((a, b) => a - b)[120]; mess = []; if (m > .042 && Speicher.einst.grafik > 0) { gebremst = true; Speicher.setze('grafik', Speicher.einst.grafik - 1); UI.toast(_('Grafik etwas sparsamer gestellt, damit es flüssig läuft.', 'Graphics turned down a bit to keep it smooth.')); } } }
   }
 
+  /* Drehen und Fenstergröße. iOS meldet beim Drehen oft noch die alte Größe, deshalb zählt die Spielfläche selbst, und es wird ein paar Mal nachgesehen. */
+  let mass = '', quer = null;
+  function passe() { const m = UI.mass(); if (m === mass) return; mass = m; UI.layout(); Welt.groesse(); const q = liegt(); if (UI.st.titel && quer !== null && q !== quer) totale(); quer = q; UI.zeichne(); }
+  function nachsehen() { passe(); for (const t of [60, 250, 600, 1200]) setTimeout(passe, t); }
+
   function los() {
     if (laeuft) return; laeuft = true; setzeSprache(Speicher.einst.sprache); hintergrund(); Welt.init($('bild')); UI.st.titel = 'start'; Speicher.anwenden(); UI.verdrahte(); UI.leeren(); Welt.bild(0); Welt.zeigHof(true); totale(); kreis = Welt.ziel.azi; UI.zeichne();
-    addEventListener('resize', () => { UI.layout(); Welt.groesse(); UI.zeichne(); }); document.addEventListener('visibilitychange', () => document.hidden ? weg() : wieder()); addEventListener('pagehide', weg); addEventListener('pageshow', () => { if (!document.hidden) wieder(); });
+    for (const e of ['resize', 'orientationchange']) addEventListener(e, nachsehen); if (window.ResizeObserver) new ResizeObserver(passe).observe($('welt')); nachsehen(); document.addEventListener('visibilitychange', () => { if (document.hidden) weg(); else { wieder(); nachsehen(); } });
+    addEventListener('focusout', () => setTimeout(() => { if (!/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) { scrollTo(0, 0); nachsehen(); } }, 80));     // nach der Tastatur bleibt die Seite auf dem iPhone sonst verschoben
+    addEventListener('pagehide', weg); addEventListener('pageshow', () => { if (!document.hidden) wieder(); });
     letzte = performance.now(); requestAnimationFrame(rahmen); document.body.classList.remove('laedt'); const l = $('lader'); l.classList.add('weg'); setTimeout(() => l.remove(), 400);
     const heiss = window.claude && window.claude.hot, weiter = d => { if (d && (d.spielt || +d.slot) && !spielt && Speicher.info()) starte(); };     // neue Version der Seite: gleich im laufenden Spiel weitermachen
     if (heiss) try { if (heiss.snapshot) heiss.snapshot(() => { sichere(true); return { spielt: spielt || !!(eigen && eigen.text) }; }); if (heiss.ready) heiss.ready(weiter); else weiter(heiss.data); } catch (e) { /* dann eben über den Titel */ }

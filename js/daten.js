@@ -431,8 +431,14 @@ const Daten = (() => {
   ];
 
   /* ---------- Was ist neu ---------- */
-  const VERSION = '1.2';
+  const VERSION = '1.3';
   const NOTIZEN = [
+    { v: '1.3', d: '01.01.2027', n: ['Volles Bild und Querformat', 'Full picture and landscape'], p: [
+      ['Auf dem iPhone reicht das Bild jetzt bis ganz nach unten', 'On iPhone the picture now reaches the very bottom'],
+      ['Mehr vom Hof zu sehen: Der braune Streifen hinter den Knöpfen ist weg', 'See more of your yard: the brown strip behind the buttons is gone'],
+      ['Auf dem iPad kannst du auch quer spielen und jederzeit drehen', 'On iPad you can play in landscape and turn at any time'],
+      ['Google-Anmeldung, Freunde und Clans sind eingeschaltet', 'Google sign-in, friends and clans are switched on'],
+    ] },
     { v: '1.2', d: '01.01.2027', n: ['Spiel als Web-App', 'Game as a web app'], p: [
       ['Anmeldung mit Google, auch Spielen ohne Anmeldung geht', 'Sign in with Google, or play without signing in'],
       ['Eigenes Symbol auf dem Home-Bildschirm', 'Its own icon on your Home Screen'],

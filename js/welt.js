@@ -15,7 +15,7 @@ const Welt = (() => {
     tiefsee: { boden: '#3f7670', boden2: '#2c5b5a', beton: '#6d9490', himmel: '#0e4a5e', nacht: '#062634', licht: '#a8ecec', staub: '#8fc7c0' },
     planet: { boden: '#b06a48', boden2: '#8a4c34', beton: '#b79a86', himmel: '#d9a582', nacht: '#1c1220', licht: '#ffe9d6', staub: '#d9a582' },
   };
-  let stil = STIL.kanal;
+  let stil = STIL.kanal, tagK = 1;
   function stilFuer(o) {
     if (o.stil !== 'planet') return Object.assign({ art: o.stil }, STIL[o.stil]);
     const h = (o.farbe || 0) % 1, f = (s, l, dh = 0) => '#' + new THREE.Color().setHSL((h + dh + 1) % 1, s, l).getHexString();
@@ -262,7 +262,7 @@ const Welt = (() => {
   /* ---------- Licht und Wetter ---------- */
   let hell = 1, regenM = null, regenP = null; const _a = new THREE.Color(), _b = new THREE.Color(), WL = { wolken: .72, regen: .5, sturm: .38, sandsturm: .62, hitze: 1.12, sonnenwind: 1.15 };
   function licht(sofort) {
-    const u = S.Z.uhr, t = klemme((u - .2) / .62, 0, 1), tag = u > .2 && u < .82 ? Math.sin(PI * t) : 0, k = glatt(0, .4, tag), wf = WL[S.H.wetter.art] || 1, see = stil.art === 'tiefsee'; hell += (wf - hell) * (sofort ? 1 : .02);
+    const u = S.Z.uhr, t = klemme((u - .2) / .62, 0, 1), tag = u > .2 && u < .82 ? Math.sin(PI * t) : 0, k = tagK = glatt(0, .4, tag), wf = WL[S.H.wetter.art] || 1, see = stil.art === 'tiefsee'; hell += (wf - hell) * (sofort ? 1 : .02);
     const w = (t - .5) * 1.9; sonne.position.set(-Math.sin(w) * 34 + 6, 24 + tag * 16, 20); if (!k) sonne.position.set(-14, 34, 16); sonne.intensity = (.55 + 1.85 * k * (see ? .7 : 1)) * (.45 + .55 * hell) + (see ? Math.sin(zeit * 2.3) * .08 : 0); sonne.color.copy(_a.copy(fbk('#8fb0ea')).lerp(_b.copy(fbk('#ffb06a')).lerp(fbk(stil.licht), glatt(0, .7, tag)), k));
     hemi.intensity = .5 + .22 * k * hell; hemi.color.copy(_a.copy(fbk('#6f8fd0')).lerp(fbk('#dcebf6'), k)); hemi.groundColor.copy(_a.copy(fbk('#2a2f42')).lerp(fbk(stil.boden), k)); _a.copy(fbk(stil.nacht)).lerp(fbk(stil.himmel), k * Math.min(1, hell)); if (szene.background) szene.background.copy(_a); if (szene.fog) szene.fog.color.copy(_a); ren.toneMappingExposure = .8 + (1 - k) * .3;
     if (lampenM) { lampenM.opacity = (1 - k) * .55; lampen.visible = k < .8; } szene.environment && Object.values(Mo.materialien()).forEach(m => { if (m.envMapIntensity !== undefined) { m.userData.e = m.userData.e || m.envMapIntensity; m.envMapIntensity = m.userData.e * (.35 + .65 * k * Math.min(1, hell)); } });
@@ -370,5 +370,5 @@ const Welt = (() => {
   }
   function preisSchild(f) { for (const s of preisSchilder) { const t = f(s.userData.i); s.visible = !!t; if (t) beschrifte(s, t.text, t.kann ? '#e8502a' : '#5a6570'); } }
 
-  return { ruhe: r => { ruhig = r; }, init, bild, groesse, einstellen, auf, fokus, fokusPunkt, zeigHof, rand, ziel, ist, schirm, schirmPunkt, schirmGrund, treffer, stelle, stellEnde, stellDreh, stellNach, get stell() { return stell; }, markiere, get wahl() { return wahl; }, grundNeu: () => { if (hofRef === S.H) grundNeu(); }, preisSchild, schlagBild, trageBild, verkaufBild, jubel, loeschBild, teilFlug, raketenstart, goldLos, goldWeg: () => { if (gold) { const p = gold.h.position; funken(p.x, p.y, p.z, 40, FK.gold, 1.6); entsorge(gold.h); gold = null; } }, funken, staub, ruck, tasten, FK, wx, wz, neuLaden: () => { hofRef = null; }, get info() { return ren.info.render; }, get zeit() { return zeit; }, get startet() { return !!start; } };
+  return { ruhe: r => { ruhig = r; }, init, bild, groesse, einstellen, auf, fokus, fokusPunkt, zeigHof, rand, ziel, ist, schirm, schirmPunkt, schirmGrund, treffer, stelle, stellEnde, stellDreh, stellNach, get stell() { return stell; }, markiere, get wahl() { return wahl; }, grundNeu: () => { if (hofRef === S.H) grundNeu(); }, preisSchild, schlagBild, trageBild, verkaufBild, jubel, loeschBild, teilFlug, raketenstart, goldLos, goldWeg: () => { if (gold) { const p = gold.h.position; funken(p.x, p.y, p.z, 40, FK.gold, 1.6); entsorge(gold.h); gold = null; } }, funken, staub, ruck, tasten, FK, wx, wz, neuLaden: () => { hofRef = null; }, get info() { return ren.info.render; }, get zeit() { return zeit; }, get startet() { return !!start; }, get farben() { return [stil.boden, stil.beton]; }, get tag() { return tagK; } };
 })();

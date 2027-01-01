@@ -30,6 +30,19 @@ const Anmeldung = window.Anmeldung = (() => {
     if (Konto.wer && Konto.zweck === 'loeschen' && !st.fenster.length) { Konto.zweck = ''; UI.A.kontoWeg(); UI.zeichne(); return true; } return false;
   }
 
+  /* Die Leiste mit der Uhr bekommt die Farbe des Bodens, passend zu Ort, Tageszeit und offenem Fenster. So wirkt sie wie ein Teil des Hofs.
+     Die Helligkeit bleibt in einem Bereich, in dem die Uhr in Weiß und in Schwarz lesbar ist. Welche Farbe sie hat, entscheidet iOS.
+     Android und ältere iPhones lesen theme-color. Ab iOS 26 zählt das unsichtbare #uhrband, und iOS misst nur neu, wenn ein festes Element dazukommt: deshalb wird es ausgetauscht.
+     Auf dem iPad gilt die Farbe ab der ersten Berührung bis zum nächsten Start. Dort bleibt sie fest, damit Leiste und Bild immer zusammenpassen. */
+  const leiste = document.querySelector('meta[name="theme-color"]'), hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), misch = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), lin = x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, zurueck = x => Math.round(255 * (x <= .0031308 ? x * 12.92 : 1.055 * Math.min(1, x) ** (1 / 2.4) - .055)); let rand = '';
+  const fest = 'standalone' in navigator && Math.min(screen.width, screen.height) >= 700;
+  function faerbe() {
+    if (fest) return;
+    const zu = !!document.querySelector('.schleier, #handy'), [boden, beton] = Welt.farben.map(hex), grau = boden.map(() => (boden[0] + boden[1] + boden[2]) / 3); let c = st.titel ? misch(beton, [15, 34, 66], .5) : misch(boden, grau, .3); if (zu) c = misch(c, [12, 26, 50], .6);
+    c = c.map(lin); const hell = .2126 * c[0] + .7152 * c[1] + .0722 * c[2], f = `rgb(${c.map(x => zurueck(x * (zu ? .105 : st.titel ? .17 : .15 + .06 * Welt.tag) / hell)).join(', ')})`; if (f !== rand) { rand = f; document.body.style.setProperty('--rand', f); leiste.content = f; const b = document.getElementById('uhrband'); b.replaceWith(b.cloneNode()); }
+  }
+  new MutationObserver(faerbe).observe(document.body, { attributes: true, attributeFilter: ['class'] }); for (const i of ['fensterH', 'handyH', 'titelH']) new MutationObserver(faerbe).observe(document.getElementById(i), { childList: true }); setInterval(faerbe, 2000); faerbe();
+
   /* Offline spielen und neue Versionen: gewechselt wird nur im Hauptmenü, nie mitten im Spiel */
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     const hatte = !!navigator.serviceWorker.controller; let neu = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatte && !neu) { neu = true; location.reload(); } });
