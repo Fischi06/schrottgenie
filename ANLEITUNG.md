@@ -33,7 +33,7 @@ Ein Skript macht fast alles für dich. Es läuft bei Google in deinem eigenen Ko
 
 1. Öffne <https://console.firebase.google.com> und leg ein Projekt mit dem Namen **Schrottgenie** an. Google Analytics brauchst du nicht. Dabei stimmst du den Bedingungen von Google zu, das kann dir kein Skript abnehmen.
 2. Öffne mit demselben Google-Konto das [Einrichtungs-Skript](https://colab.research.google.com/github/Fischi06/schrottgenie/blob/main/einrichten.ipynb) und tipp auf ▶.
-3. Google warnt dich, weil das Skript nicht von Google stammt. Tipp auf **Trotzdem ausführen**, dann auf **Zulassen**, wähl dein Konto und setz alle Häkchen.
+3. Google warnt dich, weil das Skript nicht von Google stammt. Tipp auf **Trotzdem ausführen**, dann auf **Zulassen**, wähl dein Konto und setz alle Häkchen. Google fragt dabei auch nach Zugriff auf Google Drive. Das Skript nutzt ihn nicht.
 4. Am Ende zeigt es vier Werte an. Trag sie in `einrichtung.js` ein und lade die Datei hoch. Nach ein paar Minuten erscheint die Anmeldung im Spiel.
 
 Das Skript legt die Web-App und die Datenbank an, veröffentlicht die Zugriffsregeln, schaltet die Google-Anmeldung ein und beschränkt den Schlüssel auf deine Webseite. Du kannst es beliebig oft starten. Den Zugriff von Colab auf dein Konto kannst du danach unter <https://myaccount.google.com/connections> wieder entfernen.
