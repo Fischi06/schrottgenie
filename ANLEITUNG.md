@@ -27,31 +27,47 @@ Passwörter und geheime Schlüssel gehören nie in dieses Projekt. Das Spiel bra
 
 **Nimm dafür am besten ein neues Google-Konto nur für das Spiel.** Google zeigt Spielern bei der Anmeldung auf Wunsch eine Kontaktadresse an. So ist das nicht deine private.
 
-### Projekt anlegen
+### Automatisch (empfohlen)
+
+Ein Skript macht fast alles für dich. Es läuft bei Google in deinem eigenen Konto, und niemand sonst bekommt Zugriff darauf.
+
+1. Öffne <https://console.firebase.google.com> und leg ein Projekt mit dem Namen **Schrottgenie** an. Google Analytics brauchst du nicht. Dabei stimmst du den Bedingungen von Google zu, das kann dir kein Skript abnehmen.
+2. Öffne mit demselben Google-Konto das [Einrichtungs-Skript](https://colab.research.google.com/github/Fischi06/schrottgenie/blob/main/einrichten.ipynb) und tipp auf ▶.
+3. Google warnt dich, weil das Skript nicht von Google stammt. Tipp auf **Trotzdem ausführen**, dann auf **Zulassen**, wähl dein Konto und setz alle Häkchen.
+4. Am Ende zeigt es vier Werte an. Trag sie in `einrichtung.js` ein und lade die Datei hoch. Nach ein paar Minuten erscheint die Anmeldung im Spiel.
+
+Das Skript legt die Web-App und die Datenbank an, veröffentlicht die Zugriffsregeln, schaltet die Google-Anmeldung ein und beschränkt den Schlüssel auf deine Webseite. Du kannst es beliebig oft starten. Den Zugriff von Colab auf dein Konto kannst du danach unter <https://myaccount.google.com/connections> wieder entfernen.
+
+### Von Hand: Projekt anlegen
+
+Diese Schritte brauchst du nur, wenn du das Skript nicht nutzen willst.
+
 1. Öffne <https://console.firebase.google.com> und leg ein Projekt an. Google Analytics brauchst du nicht.
 2. Tipp in der Projektübersicht auf das Web-Symbol `</>` und gib der App einen Namen. „Firebase Hosting“ brauchst du nicht.
 3. Firebase zeigt dir jetzt `apiKey`, `projectId` und `appId`. Sie gehören in `einrichtung.js`. Später findest du sie unter **Project settings → General → Your apps**.
 
-### Google-Anmeldung
+### Von Hand: Google-Anmeldung
 4. Geh auf **Security → Authentication**, öffne **Sign-in method**, schalt **Google** ein, wähl die Support-E-Mail und tipp auf **Save**. Alle anderen Anmeldearten bleiben aus.
 5. Öffne <https://console.cloud.google.com/apis/credentials>, wähl oben dasselbe Projekt und öffne unter „OAuth 2.0 Client IDs“ den **Web client**. Die **Client ID** dort gehört als `googleClientId` in `einrichtung.js`. Das **Client secret** brauchst du nicht. Gib es niemandem und trag es nirgends ein.
 6. Trag auf derselben Seite bei **Authorized redirect URIs** genau diese Adresse ein, mit dem Schrägstrich am Ende, und speichere: `https://fischi06.github.io/schrottgenie/`
 
-### Datenbank
+### Von Hand: Datenbank
 7. Geh in Firebase auf **Databases & Storage → Firestore → Create database**. Wähl **Standard edition**, lass die Database ID auf `(default)`, nimm einen Standort in Europa und den **Production mode**. Den Standort kannst du später nicht mehr ändern.
 8. Öffne den Reiter **Rules**, ersetz alles durch den Inhalt von `firestore.rules` und tipp auf **Publish**. Diese Regeln schützen die Daten aller Spieler. Lass diesen Schritt nie aus.
 
-### Schlüssel absichern
+### Von Hand: Schlüssel absichern
 9. Öffne noch einmal <https://console.cloud.google.com/apis/credentials> und darin den **Browser key (auto created by Firebase)**. Wähl bei „Application restrictions“ **Websites** und trag `https://fischi06.github.io/*` ein. So funktioniert er auf keiner anderen Webseite.
 
-### Fertig machen
+### Von Hand: Fertig machen
 10. Lade `einrichtung.js` geändert hoch. Nach ein paar Minuten erscheint die Anmeldung im Spiel.
+
+### Kosten
 
 Bleib im kostenlosen Tarif „Spark“ und hinterleg kein Zahlungsmittel. Dann entstehen keine Kosten: Ist das kostenlose Kontingent aufgebraucht, pausieren die Online-Funktionen eine Zeit lang, und das Spiel läuft weiter.
 
 ## Gut zu wissen
 - **Passwörter:** Das Spiel hat keine. Spieler geben ihr Google-Passwort nur bei Google ein, und das Spiel bekommt es nie zu sehen.
-- **Die Werte in `einrichtung.js`** sind keine Passwörter und dürfen öffentlich sein. Geschützt werden die Daten durch die Regeln aus Schritt 8.
+- **Die Werte in `einrichtung.js`** sind keine Passwörter und dürfen öffentlich sein. Geschützt werden die Daten durch die Zugriffsregeln in `firestore.rules`.
 - **Firebase-Projekt:** Gib niemandem Zugriff darauf. Dort stehen die E-Mail-Adressen der Spieler.
 - **Anmeldung klappt bei jemandem nicht:** Schau unter <https://console.cloud.google.com/auth/audience> nach. Steht dort „Testing“, stell auf **In production** um.
 - **Link:** Teil ihn nur mit Leuten, die du kennst. Suchmaschinen bittet die Seite, sie nicht aufzunehmen.
