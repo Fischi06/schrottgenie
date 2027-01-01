@@ -4,7 +4,7 @@ const Welt = (() => {
   const S = Spiel, D = Daten, Mo = Modelle, { Bau, C } = Mo, PI = Math.PI, HP = PI / 2, ZM = 2, GB = S.GB, GH = S.GH;
   const wx = x => (x - (GB - 1) / 2) * ZM, wz = y => (y - (GH - 1) / 2) * ZM;
   const fb = h => new THREE.Color(h).convertSRGBToLinear(), zuf = (a, b) => a + Math.random() * (b - a), klemme = (x, a, b) => Math.max(a, Math.min(b, x)), glatt = (a, b, x) => { const t = klemme((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  let ren, szene, kam, sonne, hemi, wurzel = null, leinwand, breite = 1, hoehe = 1, zeit = 0, bildNr = 0, guete = 1, schattenAn = true, bereit = false;
+  let verloren = false, ren, szene, kam, sonne, hemi, wurzel = null, leinwand, breite = 1, hoehe = 1, zeit = 0, bildNr = 0, guete = 1, schattenAn = true, bereit = false;
   const horcher = {}; const auf = (n, f) => { horcher[n] = f; }, ruf = (n, ...a) => horcher[n] && horcher[n](...a);
 
   /* ---------- Landschaften ---------- */
@@ -283,9 +283,12 @@ const Welt = (() => {
     const fw = Math.max(200, breite - rand.l - rand.r), fh = Math.max(180, hoehe - rand.o - rand.u), t = Math.tan(kam.fov * PI / 360), W = (x1 - x0 + 1.5) * ZM, L = (y1 - y0 + 1.5) * ZM, ca = Math.abs(Math.cos(ziel.azi)), sa = Math.abs(Math.sin(ziel.azi)), bw = W * ca + L * sa, bh = (W * sa + L * ca) * Math.sin(ziel.ele) + 2.5; return { x: (wx(x0) + wx(x1)) / 2, z: (wz(y0) + wz(y1)) / 2, dist: klemme(Math.max(bw / (2 * t * fw / hoehe), bh / (2 * t * fh / hoehe)) * .96, 16, 95) };
   }
   function zeigHof(sofort) { const p = passend(); ziel.x = p.x; ziel.z = p.z; ziel.dist = p.dist; if (sofort) Object.assign(ist, ziel, { dist: ziel.dist * 1.5 }); }
-  function fokusPunkt(x, z, d) { ziel.x = x; ziel.z = z; if (d) ziel.dist = d; }
+  function fokusPunkt(x, z, d) { if (!isFinite(x + z)) return; ziel.x = x; ziel.z = z; if (d) ziel.dist = d; }
   function fokus(id, d) { if (!S.objekt(id)) return; const [x, y] = S.mitte(id); fokusPunkt(wx(x), wz(y), d || Math.min(ziel.dist, 30)); }
+  /* Ohne gültiges Ziel sähe man nur noch den leeren Himmel, nachts also Schwarz. Dann zeigt die Kamera wieder den ganzen Hof. */
+  function heile() { console.warn('Kamera neu ausgerichtet'); for (const k in rand) if (!isFinite(rand[k])) rand[k] = 0; ziel.azi = .5; ziel.ele = .9; schwung.x = schwung.z = randI.x = randI.y = ruckK = 0; zeigHof(); if (!isFinite(ziel.x + ziel.z + ziel.dist)) Object.assign(ziel, { x: 0, z: 4, dist: 46 }); Object.assign(ist, ziel); }
   function kameraTick(dt) {
+    if (!isFinite(ist.x + ist.z + ist.dist + ist.azi + ist.ele + ziel.x + ziel.z + ziel.dist + ziel.azi + ziel.ele + randI.x + randI.y)) heile();
     if (tasten.size) { const v = ziel.dist * .7 * dt, c = Math.cos(ziel.azi), s = Math.sin(ziel.azi); let a = 0, b = 0; if (tasten.has('l')) a -= v; if (tasten.has('r')) a += v; if (tasten.has('o')) b -= v; if (tasten.has('u')) b += v; ziel.x += a * c + b * s; ziel.z += -a * s + b * c; if (tasten.has('+')) ziel.dist *= 1 - dt; if (tasten.has('-')) ziel.dist *= 1 + dt; }
     if (!finger.size) { ziel.x += schwung.x * dt; ziel.z += schwung.z * dt; schwung.x *= Math.exp(-dt * 5); schwung.z *= Math.exp(-dt * 5); }
     ziel.x = klemme(ziel.x, -13, 17); ziel.z = klemme(ziel.z, -14, 15); ziel.dist = klemme(ziel.dist, 13, 100); const e = 1 - Math.exp(-dt * 9); for (const k in ist) ist[k] += (ziel[k] - ist[k]) * e;
@@ -358,6 +361,8 @@ const Welt = (() => {
   function init(c) {
     leinwand = c; ren = new THREE.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.shadowMap.type = THREE.PCFSoftShadowMap; szene = new THREE.Scene(); szene.environment = Mo.umgebung(ren); kam = new THREE.PerspectiveCamera(28, 1, 2, 260); sonne = new THREE.DirectionalLight('#fff', 2.4); sonne.castShadow = true; const s = sonne.shadow; s.camera.left = -21; s.camera.right = 21; s.camera.top = 19; s.camera.bottom = -21; s.camera.near = 4; s.camera.far = 90; s.bias = -.0006; s.normalBias = .03; szene.add(sonne, sonne.target); hemi = new THREE.HemisphereLight('#dcebf6', '#8a7a66', .9); szene.add(hemi);
     glanz = schwarm(520, true); dunst = schwarm(300, false); szene.add(glanz.o, dunst.o); brockenNeu(); bedienung(c); bereit = true;
+    /* iOS verwirft bei knappem Speicher manchmal das 3D-Bild und gibt es dann wieder frei. three.js lädt alles neu, nur das Umgebungslicht nicht. */
+    c.addEventListener('webglcontextlost', () => { verloren = true; }); c.addEventListener('webglcontextrestored', () => { verloren = false; szene.environment = Mo.umgebung(ren); });
   }
   function einstellen(q, sch) { guete = q; schattenAn = sch; if (!ren) return; const an = sch && q > 0; ren.shadowMap.enabled = an; sonne.castShadow = an; const g = q === 2 ? 2048 : 1024; if (sonne.shadow.mapSize.x !== g) { sonne.shadow.mapSize.set(g, g); if (sonne.shadow.map) { sonne.shadow.map.dispose(); sonne.shadow.map = null; } } szene.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); } }); groesse(); }
   function groesse() { if (!ren) return; const r = leinwand.parentElement.getBoundingClientRect(); breite = Math.max(50, r.width); hoehe = Math.max(50, r.height); ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1, 1.6, 2.2][guete])); ren.setSize(breite, hoehe, false); kam.aspect = breite / hoehe; kam.updateProjectionMatrix(); const s = ren.getPixelRatio() * hoehe / (2 * Math.tan(kam.fov * PI / 360)); glanz.m.uniforms.uS.value = dunst.m.uniforms.uS.value = s; }
@@ -370,5 +375,5 @@ const Welt = (() => {
   }
   function preisSchild(f) { for (const s of preisSchilder) { const t = f(s.userData.i); s.visible = !!t; if (t) beschrifte(s, t.text, t.kann ? '#e8502a' : '#5a6570'); } }
 
-  return { ruhe: r => { ruhig = r; }, init, bild, groesse, einstellen, auf, fokus, fokusPunkt, zeigHof, rand, ziel, ist, schirm, schirmPunkt, schirmGrund, treffer, stelle, stellEnde, stellDreh, stellNach, get stell() { return stell; }, markiere, get wahl() { return wahl; }, grundNeu: () => { if (hofRef === S.H) grundNeu(); }, preisSchild, schlagBild, trageBild, verkaufBild, jubel, loeschBild, teilFlug, raketenstart, goldLos, goldWeg: () => { if (gold) { const p = gold.h.position; funken(p.x, p.y, p.z, 40, FK.gold, 1.6); entsorge(gold.h); gold = null; } }, funken, staub, ruck, tasten, FK, wx, wz, neuLaden: () => { hofRef = null; }, get info() { return ren.info.render; }, get zeit() { return zeit; }, get startet() { return !!start; }, get farben() { return [stil.boden, stil.beton]; }, get tag() { return tagK; } };
+  return { get verloren() { return verloren; }, ruhe: r => { ruhig = r; }, init, bild, groesse, einstellen, auf, fokus, fokusPunkt, zeigHof, rand, ziel, ist, schirm, schirmPunkt, schirmGrund, treffer, stelle, stellEnde, stellDreh, stellNach, get stell() { return stell; }, markiere, get wahl() { return wahl; }, grundNeu: () => { if (hofRef === S.H) grundNeu(); }, preisSchild, schlagBild, trageBild, verkaufBild, jubel, loeschBild, teilFlug, raketenstart, goldLos, goldWeg: () => { if (gold) { const p = gold.h.position; funken(p.x, p.y, p.z, 40, FK.gold, 1.6); entsorge(gold.h); gold = null; } }, funken, staub, ruck, tasten, FK, wx, wz, neuLaden: () => { hofRef = null; }, get info() { return ren.info.render; }, get zeit() { return zeit; }, get startet() { return !!start; }, get farben() { return [stil.boden, stil.beton]; }, get tag() { return tagK; } };
 })();

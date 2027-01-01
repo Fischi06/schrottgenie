@@ -2,7 +2,7 @@
 const Main = window.Main = (() => {
   'use strict';
   const S = Spiel, $ = id => document.getElementById(id), PAUSE = { menue: 1, einst: 1, notiz: 1 };
-  const ruhe = matchMedia('(prefers-reduced-motion: reduce)'); let spielt = false, eigen = null, letzte = 0, sTakt = 0, lTakt = 0, wegSeit = 0, kreis = .6, mess = [], gebremst = false, laeuft = false;
+  const ruhe = matchMedia('(prefers-reduced-motion: reduce)'); let spielt = false, eigen = null, letzte = 0, sTakt = 0, lTakt = 0, wegSeit = 0, kreis = .6, mess = [], gebremst = false, laeuft = false, ohneBild = 0;
 
   /* Hinter dem Titel arbeitet dein letzter Hof, beim ersten Mal ein Beispielhof. Davon wird nichts gespeichert. */
   function hintergrund() {
@@ -40,11 +40,18 @@ const Main = window.Main = (() => {
   function weg() { if (wegSeit) return; wegSeit = Date.now(); sichere(true); Klang.pause(true); }
   function wieder() { if (!wegSeit) return; const s = (Date.now() - wegSeit) / 1000; wegSeit = 0; Klang.pause(false); if (!spielt) return; if (s >= 60) { const e = S.offline(s); Welt.neuLaden(); if (e) UI.willkommen(e); } else nachholen(s); UI.zeichne(); }
 
+  /* Das 3D-Bild ist weg und kommt nicht von allein wieder: dann hilft nur neu laden. Der Hof ist gesichert. */
+  UI.A.neuLaden = () => { sichere(true); location.reload(); };
+  function bildWache(dt) {
+    ohneBild = Welt.verloren ? ohneBild + dt : 0; const f = UI.st.fenster, i = f.findIndex(x => x.id === 'bildweg');
+    if (ohneBild > 4 && i < 0) UI.fenster({ id: 'bildweg', weg: false, html: () => `<h2>${_('Das Bild ist weg', 'The picture is gone')}</h2><p>${_('Dein Gerät hat das 3D-Bild verworfen, meist weil der Speicher knapp ist. Dein Hof ist gesichert.', 'Your device dropped the 3D picture, usually because memory is low. Your yard is saved.')}</p>${UI.kn('neuLaden', _('Neu laden', 'Reload'), 'haupt voll')}` }); else if (!ohneBild && i >= 0) { f.splice(i, 1); UI.zeichne(); }
+  }
+
   function rahmen(t) {
     requestAnimationFrame(rahmen); const roh = Math.max(0, (t - letzte) / 1000); letzte = t; if (document.hidden) return; const dt = Math.min(.1, roh), still = !UI.st.titel && UI.st.fenster.some(f => PAUSE[f.id]);
     if (!still) for (let r = Math.min(1.5, roh); r > 1e-4; r -= .05) S.schritt(Math.min(.05, r));
     if (UI.st.titel) { kreis += dt * (ruhe.matches ? 0 : .055); Welt.ziel.azi = kreis; } else UI.hofTick(dt);
-    Welt.bild(still ? 0 : dt); UI.tick(dt, t / 1000); Klang.tick({ turbo: S.Z.turboAn, nacht: S.nacht(), titel: !!UI.st.titel, handy: !!UI.st.handy });
+    Welt.bild(still ? 0 : dt); bildWache(dt); UI.tick(dt, t / 1000); Klang.tick({ turbo: S.Z.turboAn, nacht: S.nacht(), titel: !!UI.st.titel, handy: !!UI.st.handy });
     if (spielt && (sTakt += dt) > 15) sichere(); if ((lTakt += roh) > 1) { lTakt = 0; Leute.tick(); Treff.tick(); }
     if (!gebremst && spielt && roh < .5) { mess.push(roh); if (mess.length > 240) { const m = mess.slice().sort((a, b) => a - b)[120]; mess = []; if (m > .042 && Speicher.einst.grafik > 0) { gebremst = true; Speicher.setze('grafik', Speicher.einst.grafik - 1); UI.toast(_('Grafik etwas sparsamer gestellt, damit es flüssig läuft.', 'Graphics turned down a bit to keep it smooth.')); } } }
   }

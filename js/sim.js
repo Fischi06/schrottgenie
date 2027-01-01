@@ -130,7 +130,7 @@ const Spiel = (() => {
   function mass(id, d) { if (id === 'L') return [2, 2]; if (id[0] === 'b') return d ? [1, 2] : [2, 1]; return [1, 1]; }
   function objekt(id) { return id === 'L' ? H.lagerPos : id[0] === 'b' ? H.buchten[+id.slice(1)] : H.geraete.find(g => g.i === +id.slice(1)); }
   const gid = g => 'g' + g.i;
-  function mitte(id) { const o = objekt(id), [b, h] = mass(id, o.d); return [o.x + (b - 1) / 2, o.y + (h - 1) / 2]; }
+  function mitte(id) { const o = objekt(id), [b, h] = mass(id, o.d); if (o.px !== undefined) return [o.px, o.py]; /* Roboter fahren herum und haben keinen festen Platz */ return [o.x + (b - 1) / 2, o.y + (h - 1) / 2]; }
   let belegt = null, felder = {}, wege = {}, haupt = null;
   const flute = (b, start) => { const n = new Int8Array(GB * GH), q = start.slice(); q.forEach(c => { n[c] = 1; }); for (let i = 0; i < q.length; i++) { const c = q[i], x = c % GB, y = (c - x) / GB; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, e = y + dy; if (a >= 0 && e >= 0 && a < GB && e < GH && !b[zelle(a, e)] && !n[zelle(a, e)]) { n[zelle(a, e)] = 1; q.push(zelle(a, e)); } } } return n; };
   function felderNeu() {

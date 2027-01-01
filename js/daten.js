@@ -431,8 +431,12 @@ const Daten = (() => {
   ];
 
   /* ---------- Was ist neu ---------- */
-  const VERSION = '1.3';
+  const VERSION = '1.3.1';
   const NOTIZEN = [
+    { v: '1.3.1', d: '01.01.2027', n: ['Der Hof bleibt da', 'The yard stays put'], p: [
+      ['Nach dem Bau eines Roboters verschwindet der Hof nicht mehr', 'The yard no longer vanishes after you build a robot'],
+      ['Verliert dein Gerät das 3D-Bild, holt das Spiel es zurück', 'If your device loses the 3D picture, the game brings it back'],
+    ] },
     { v: '1.3', d: '01.01.2027', n: ['Volles Bild und Querformat', 'Full picture and landscape'], p: [
       ['Auf dem iPhone reicht das Bild jetzt bis ganz nach unten', 'On iPhone the picture now reaches the very bottom'],
       ['Mehr vom Hof zu sehen: Der braune Streifen hinter den Knöpfen ist weg', 'See more of your yard: the brown strip behind the buttons is gone'],

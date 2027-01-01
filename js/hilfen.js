@@ -72,10 +72,11 @@ const Angleich = (() => {
 
 /* ---------- Vorschaubilder: kleine 3D-Aufnahmen aus einem zweiten Zeichner ---------- */
 const Bild = (() => {
-  const LEER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', N = 168, G = 640, fertig = {}, offen = [], wunsch = {}; let ren, szene, kam, klein, kx, liveK = null, liveO = null, sonne;
+  const LEER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', N = 168, G = 640, fertig = {}, offen = [], wunsch = {}; let seit = 0, ren, szene, kam, klein, kx, liveK = null, liveO = null, sonne;
   const BLICK = { turbine: -.8, nachbrenner: -.7, ionen: -.8, foehn: .5, solar: .5, bordcomputer: .35, kamera: .5, staplermast: .9, rotorblatt: .3, sportwagen: .85 };
+  const tot = () => !!ren && ren.getContext().isContextLost(), warte = () => tot() && performance.now() - seit < 3000;     // iOS verwirft auch diese Zeichenfläche manchmal, dann kommt eine neue
   function los() {
-    if (ren) return; const c = document.createElement('canvas'); ren = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); ren.setSize(G, G, false); ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .9; ren.autoClear = false; ren.setScissorTest(true);
+    if (ren && !tot()) return; if (ren) { liveK = liveO = null; ren.dispose(); } seit = performance.now(); const c = document.createElement('canvas'); ren = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); ren.setSize(G, G, false); ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .9; ren.autoClear = false; ren.setScissorTest(true);
     szene = new THREE.Scene(); szene.environment = Modelle.umgebung(ren); sonne = new THREE.DirectionalLight('#fff3df', 2.3); sonne.position.set(3, 6, 4); szene.add(sonne, new THREE.HemisphereLight('#dbe9f5', '#8a7a66', .8)); kam = new THREE.PerspectiveCamera(24, 1, .1, 90); klein = document.createElement('canvas'); klein.width = klein.height = N; kx = klein.getContext('2d');
   }
   const kiste = new THREE.Box3(), m = new THREE.Vector3(), g = new THREE.Vector3();
@@ -96,11 +97,11 @@ const Bild = (() => {
   function baue(key) { const [art, id, ...r] = key.split('|'); return art === 't' ? Modelle.teil(id).fertig(false) : art === 'm' ? Modelle.maschine(id, r) : art === 'w' ? Modelle.wrack(id, r[0]) : art === 'f' ? Modelle.fund(id).fertig(false) : art === 'x' ? material(id) : art === 'r' ? Modelle.rakete(+id, r) : new THREE.Group(); }
   function url(key) { if (fertig[key]) return fertig[key]; if (!wunsch[key]) offen.push(key); wunsch[key] = Math.ceil(performance.now() / 400); return LEER; }
   function tick(n = 2) { // je Bild höchstens ein paar Aufnahmen
-    let k = 0; while (offen.length && k++ < n) { let j = 0; for (let i = 1; i < offen.length; i++) if (wunsch[offen[i]] > wunsch[offen[j]]) j = i; const key = offen.splice(j, 1)[0]; delete wunsch[key]; try { los(); const o = baue(key), [art, id] = key.split('|'); richte(o, BLICK[id] !== undefined ? BLICK[id] : art === 'w' ? .55 : .7, .5, N, N, art === 'w' ? .92 : 1); male(o, N, N); kx.clearRect(0, 0, N, N); kx.drawImage(ren.domElement, 0, G - N, N, N, 0, 0, N, N); fertig[key] = klein.toDataURL(); weg(o); } catch (e) { fertig[key] = LEER; } } return offen.length;
+    if (warte()) return offen.length; let k = 0; while (offen.length && k++ < n) { let j = 0; for (let i = 1; i < offen.length; i++) if (wunsch[offen[i]] > wunsch[offen[j]]) j = i; const key = offen.splice(j, 1)[0]; delete wunsch[key]; try { los(); const o = baue(key), [art, id] = key.split('|'); richte(o, BLICK[id] !== undefined ? BLICK[id] : art === 'w' ? .55 : .7, .5, N, N, art === 'w' ? .92 : 1); male(o, N, N); if (tot()) { url(key); break; } kx.clearRect(0, 0, N, N); kx.drawImage(ren.domElement, 0, G - N, N, N, 0, 0, N, N); fertig[key] = klein.toDataURL(); weg(o); } catch (e) { fertig[key] = LEER; } } return offen.length;
   }
   /* Drehende Vorschau in eine normale 2D-Leinwand */
   function live(c, key, winkel, zeit, dt) {
-    if (!c) return; los(); if (liveK !== key) { if (liveO) weg(liveO); liveO = baue(key); liveK = key; } const w = Math.min(G, c.width), h = Math.min(G, c.height); if (!w || !h) return; if (liveO.userData.tick) liveO.userData.tick(zeit, dt, .9, liveO.userData.d = liveO.userData.d || { winkel: .4, winkel2: 1.6, faehrt: true, voll: .8, farbe: '#9a5a38' });
+    if (!c || warte()) return; los(); if (liveK !== key) { if (liveO) weg(liveO); liveO = baue(key); liveK = key; } const w = Math.min(G, c.width), h = Math.min(G, c.height); if (!w || !h) return; if (liveO.userData.tick) liveO.userData.tick(zeit, dt, .9, liveO.userData.d = liveO.userData.d || { winkel: .4, winkel2: 1.6, faehrt: true, voll: .8, farbe: '#9a5a38' });
     if (!liveO.userData.kiste) { liveO.userData.kiste = 1; richte(liveO, 0, .42, w, h, .86); liveO.userData.mitte = m.clone(); liveO.userData.weit = kam.position.distanceTo(m); } const M = liveO.userData.mitte, d = liveO.userData.weit, e = .42; kam.aspect = w / h; kam.updateProjectionMatrix(); kam.position.set(M.x + Math.sin(winkel) * Math.cos(e) * d, M.y + Math.sin(e) * d, M.z + Math.cos(winkel) * Math.cos(e) * d); kam.lookAt(M);
     male(liveO, w, h); const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(ren.domElement, 0, G - h, w, h, 0, 0, c.width, c.height);
   }
