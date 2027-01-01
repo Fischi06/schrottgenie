@@ -1,0 +1,51 @@
+rules_version = '2';
+// Jeder angemeldete Spieler darf Namen, Clans und Gebote lesen, aber nur seine eigenen Einträge schreiben.
+// Sicherungen sieht nur der Besitzer, einen Hof nur Freunde und Clanmitglieder.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function da() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+    function wenige() { return request.query.limit <= 200; }
+    function ich(id) { return da() && request.auth.uid == id; }
+    // Ab dem ersten Schritt einer Löschung nimmt die Datenbank von diesem Konto nichts mehr an, auch nicht von einem zweiten Gerät.
+    function aktiv(id) { return ich(id) && !exists(/databases/$(database)/documents/geloescht/$(id)); }
+    function neu() { return request.resource.data; }
+    function kennung(c) { return c is string && c.matches('^[B-DF-HJ-NP-TV-XZ2-9]{5}$'); }
+    function name(n) { return n is string && n.size() >= 3 && n.size() <= 16 && !n.matches('(?s).*[<>&"`\'].*'); }
+    function spieler(id) { return get(/databases/$(database)/documents/spieler/$(id)).data; }
+    function bekannt(id) { return request.auth.uid in spieler(id).freunde || (spieler(id).clan != '' && spieler(id).clan == spieler(request.auth.uid).clan); }
+
+    match /spieler/{id} {
+      allow get: if da();
+      allow list: if da() && wenige();
+      allow delete: if ich(id);
+      allow create, update: if aktiv(id) && neu().keys().hasOnly(['name', 'code', 'freunde', 'clan', 'stufe', 'ort', 'hoefe', 'proMin', 't'])
+        && name(neu().name) && kennung(neu().code) && neu().freunde is list && neu().freunde.size() <= 200
+        && neu().clan is string && neu().clan.size() <= 128
+        && neu().stufe is number && neu().ort is number && neu().hoefe is number && neu().proMin is number && neu().t is number;
+    }
+    match /schau/{id} {
+      allow get: if ich(id) || (da() && bekannt(id));
+      allow delete: if ich(id);
+      allow create, update: if aktiv(id) && neu().keys().hasOnly(['t', 'z']) && neu().t is number && neu().z is string && neu().z.size() < 200000;
+    }
+    match /gebot/{id} {
+      allow get: if da();
+      allow list: if da() && wenige();
+      allow delete: if ich(id);
+      allow create, update: if aktiv(id) && neu().keys().hasOnly(['clan', 'g']) && neu().clan is string && neu().clan.size() <= 128 && neu().g is map && neu().g.size() <= 200;
+    }
+    match /clan/{id} {
+      allow get: if da();
+      allow list: if da() && wenige();
+      allow delete: if ich(id);
+      allow create, update: if aktiv(id) && neu().keys().hasOnly(['name', 'code', 'seit', 'raus']) && name(neu().name) && kennung(neu().code) && neu().seit is number && neu().raus is list && neu().raus.size() <= 200;
+    }
+    match /geloescht/{id} {
+      allow create, update: if ich(id) && neu().keys().hasOnly(['t']) && neu().t == request.time;
+    }
+    match /data/users/{id}/{eintrag} {
+      allow read, delete: if ich(id);
+      allow create, update: if aktiv(id) && eintrag.size() <= 64 && neu().keys().hasOnly(['t', 'info', 'z']) && (!('z' in neu()) || neu().z is string);
+    }
+  }
+}

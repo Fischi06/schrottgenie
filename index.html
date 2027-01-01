@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nkLXt/jcBaDR994YBm7y5Pi0xapHda5QsuJu/c03L8g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Schrottgenie</title>
+<meta name="description" content="Schrottgenie ist ein endloses Tycoon-Spiel auf einem Schrottplatz. Du zerlegst Wracks, baust aus den Teilen eigene Maschinen und Roboter und wächst vom Hinterhof bis zum Mond und weiter. Nebenbei handelst du auf dem Handy mit Aktien und setzt mit Shorts auf fallende Kurse. Mit Freunden schaust du dir gegenseitig auf den Hof, und im Clan bietet ihr um seltene Sonderposten. Läuft auf Handy, Tablet und PC, auf Deutsch und Englisch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173a75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-title" content="Schrottgenie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta property="og:title" content="Schrottgenie">
+<meta property="og:description" content="Bau aus Schrott deine eigenen Maschinen. Endloses Tycoon-Spiel für Handy, Tablet und PC.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="laedt">
+<main id="spiel">
+  <div id="welt"><canvas id="bild" aria-label="Schrottplatz"></canvas></div>
+  <div id="zeiger" aria-hidden="true"></div>
+  <div id="fliegt" aria-hidden="true"></div>
+  <div id="ui"></div>
+</main>
+<div id="lader">
+  <div class="logo" role="img" aria-label="Schrottgenie"><div><b style="--f:#2f66b8;--c:#fff7e6;--r:-4deg;--y:0.02em">S</b><b style="--f:#5d7f95;--c:#fff7e6;--r:3deg;--y:0.01em">C</b><b style="--f:#ece2ca;--c:#2b2416;--r:-2deg;--y:0.03em">H</b><b style="--f:#e2b01e;--c:#2b2416;--r:4deg;--y:0em">R</b><b style="--f:#2f8a5b;--c:#fff7e6;--r:-3deg;--y:-0.03em">O</b><b style="--f:#d4491f;--c:#fff7e6;--r:2deg;--y:-0.01em">T</b><b style="--f:#8a4a2a;--c:#fff7e6;--r:-5deg;--y:-0.02em">T</b></div><div><b style="--f:#8a4a2a;--c:#fff7e6;--r:-3deg;--y:0.03em">G</b><b style="--f:#2f66b8;--c:#fff7e6;--r:2deg;--y:0em">E</b><b style="--f:#5d7f95;--c:#fff7e6;--r:-5deg;--y:-0.03em">N</b><b style="--f:#ece2ca;--c:#2b2416;--r:-4deg;--y:-0.01em">I</b><b style="--f:#e2b01e;--c:#2b2416;--r:3deg;--y:-0.02em">E</b></div></div>
+  <p id="laderText">Der Hof wird aufgeschlossen …</p>
+  <div class="balken"><i id="laderBalken"></i></div>
+</div>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#173a75;color:#f5eddb;font:600 18px sans-serif;margin:0;padding:24px;text-align:center">Schrottgenie braucht JavaScript.</p></noscript>
+<script defer src="lib/three.min.js"></script>
+<script defer src="js/daten.js"></script>
+<script defer src="js/boerse.js"></script>
+<script defer src="js/sim.js"></script>
+<script defer src="js/modelle.js"></script>
+<script defer src="js/maschinen.js"></script>
+<script defer src="js/wracks.js"></script>
+<script defer src="js/funde.js"></script>
+<script defer src="js/hilfen.js"></script>
+<script defer src="js/welt.js"></script>
+<script defer src="js/demo.js"></script>
+<script defer src="js/klang.js"></script>
+<script defer src="einrichtung.js"></script>
+<script defer src="js/konto.js"></script>
+<script defer src="js/netz.js"></script>
+<script defer src="js/speicher.js"></script>
+<script defer src="js/leute.js"></script>
+<script defer src="js/ui.js"></script>
+<script defer src="js/handy.js"></script>
+<script defer src="js/treff.js"></script>
+<script defer src="js/tour.js"></script>
+<script defer src="js/anmeldung.js"></script>
+<script defer src="js/main.js"></script>
+<script>
+/* Ladebalken: zählt fertige Dateien und meldet, wenn eine fehlt */
+(function () {
+  var l = document.querySelectorAll('script[defer]'), b = document.getElementById('laderBalken'), t = document.getElementById('laderText'), n = 0;
+  l.forEach(function (s) {
+    s.addEventListener('load', function () { n++; b.style.width = 4 + 96 * n / l.length + '%'; });
+    s.addEventListener('error', function () { t.textContent = 'Eine Datei fehlt noch. Prüf deine Verbindung und lade neu.'; });
+  });
+})();
+</script>
+</body>
+</html>
